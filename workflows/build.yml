@@ -12,4 +12,3 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: usb-gps-apk, path: build/outputs/apk/debug/*.apk }
-
