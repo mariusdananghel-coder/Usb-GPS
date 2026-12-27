@@ -1,8 +1,0 @@
-plugins { id 'com.android.application' version '8.5.2' }
-android {
-  namespace 'ro.usbgps'
-  compileSdk 34
-  defaultConfig { applicationId 'ro.usbgps'; minSdk 30; targetSdk 30; versionCode 1; versionName '1.0' }
-  sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] } }
-}
-dependencies { implementation 'com.github.mik3y:usb-serial-for-android:3.8.1' }
