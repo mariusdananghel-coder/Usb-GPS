@@ -10,12 +10,16 @@ public class MainActivity extends Activity {
   private final Handler h = new Handler(Looper.getMainLooper());
   private TextView t;
   private final Runnable tick = new Runnable() {
-    public void run() { t.setText(GpsService.status); h.postDelayed(this, 1000); }
+    public void run() {
+      // A screen opened because of a problem closes itself once the problem is gone.
+      if (getIntent().getBooleanExtra("auto", false) && GpsService.fine()) { finish(); return; }
+      t.setText(GpsService.status);
+      h.postDelayed(this, 1000);
+    }
   };
   protected void onCreate(Bundle b) {
     super.onCreate(b);
     startForegroundService(new Intent(this, GpsService.class));
-    if ("android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction())) { finish(); return; }
     t = new TextView(this);
     t.setTextSize(32);
     Button dev = new Button(this);
@@ -43,6 +47,7 @@ public class MainActivity extends Activity {
   private static Intent settingsScreen(String name) {
     return new Intent().setComponent(new ComponentName("com.android.settings", "com.android.settings." + name));
   }
+  protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
   protected void onResume() { super.onResume(); if (t != null) h.post(tick); }
   protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
 }

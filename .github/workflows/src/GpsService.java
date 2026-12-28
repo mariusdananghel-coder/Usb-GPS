@@ -14,6 +14,27 @@ public class GpsService extends Service {
   private boolean mockReady;
   private int sats;
   private double alt, hdop = 2;
+  private final Handler ui = new Handler(Looper.getMainLooper());
+  private long badSince;
+  private boolean shown;
+
+  static boolean fine() { return status.startsWith("GPS OK") || status.startsWith("Searching"); }
+
+  // Opens the screen only if something stays wrong for 30 seconds while the display is on.
+  private final Runnable watch = new Runnable() {
+    public void run() {
+      long now = SystemClock.uptimeMillis();
+      if (fine() || !getSystemService(PowerManager.class).isInteractive()) badSince = 0;
+      else if (badSince == 0) badSince = now;
+      if (fine()) shown = false;
+      else if (!shown && badSince != 0 && now - badSince > 30000) {
+        shown = true;
+        startActivity(new Intent(GpsService.this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("auto", true));
+      }
+      ui.postDelayed(this, 5000);
+    }
+  };
 
   public static class Boot extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) { c.startForegroundService(new Intent(c, GpsService.class)); }
@@ -25,7 +46,7 @@ public class GpsService extends Service {
     nm.createNotificationChannel(new NotificationChannel("gps", "USB GPS", NotificationManager.IMPORTANCE_LOW));
     startForeground(1, new Notification.Builder(this, "gps").setContentTitle("USB GPS running")
         .setSmallIcon(android.R.drawable.ic_menu_mylocation).build());
-    if (!running) { running = true; lm = getSystemService(LocationManager.class); new Thread(this::loop).start(); }
+    if (!running) { running = true; lm = getSystemService(LocationManager.class); new Thread(this::loop).start(); ui.post(watch); }
     return START_STICKY;
   }
 
@@ -119,6 +140,7 @@ public class GpsService extends Service {
 
   public void onDestroy() {
     running = false;
+    ui.removeCallbacks(watch);
     try { lm.removeTestProvider(LocationManager.GPS_PROVIDER); } catch (Exception ignored) {}
   }
 }
